@@ -62,6 +62,12 @@
   .rel { display: block; padding: 10px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
   .rel b { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .traps li { line-height: 1.8; margin-bottom: 4px; }
+  .vids { display: grid; gap: 12px; margin: 8px 0 4px; }
+  .vid { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .vid .fr { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  .vid.v916 .fr { aspect-ratio: 9 / 16; max-width: 320px; margin: 0 auto; }
+  .vid iframe, .vid video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .vid .cap { padding: 8px 10px; font-size: 13px; }
   .draft { font-size: 12px; background: #fdeaea; color: var(--ng); padding: 6px 10px; border-radius: 8px; margin-bottom: 10px; }
   .qno { font-size: 13px; color: var(--sub); margin-bottom: 10px; }
   .qtext { font-size: 18px; line-height: 1.7; margin: 0 0 20px; }
@@ -231,6 +237,7 @@
 <script src="laws/_future.js"></script>
 <script src="notes/_basis.js"></script>
 <script src="notes/_checked.js"></script>
+<script src="videos.js"></script>
 <script src="trend.js"></script>
 <script>
 (() => {
@@ -539,12 +546,25 @@
       <tbody>${f.rows.map((r, i) => `<tr class="${(f.hlRows || []).includes(i) ? "hl" : ""}">${r.map((c, j) => j ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   }
 
+  // 判例解説動画(videos.js の window.VIDEOS[単元キー])。YouTube埋め込み(youtube-nocookie)か、軽い動画ファイル(videos/)
+  function videosHtml(key) {
+    const list = (window.VIDEOS || {})[key] || [];
+    if (!list.length) return "";
+    return `<h3>動画で見る</h3><div class="vids">${list.map(v => {
+      const tall = v.aspect === "9:16" ? "v916" : "";
+      const player = v.youtube
+        ? `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtube)}" title="${esc(v.title)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+        : `<video controls preload="none" playsinline ${v.poster ? `poster="${esc(v.poster)}"` : ""} src="${esc(v.src)}"></video>`;
+      return `<div class="vid ${tall}"><div class="fr">${player}</div><div class="cap"><b>${esc(v.title)}</b>${v.length ? ` <span class="meta">(${esc(v.length)})</span>` : ""}</div></div>`;
+    }).join("")}</div>`;
+  }
   // 解説本体(条文の解説・テーマ解説で共通)
   function noteHtml(note) {
     const ckKey = Object.keys(window.NOTES || {}).find(k => window.NOTES[k] === note);
     const ck = (window.NOTE_CHECKED || {})[ckKey];
     return `<div class="card sec">${ck ? `<div class="checked">チェック部門で確認済み(${esc(ck)})</div>` : note.status === "draft" ? `<div class="draft">下書き:チェック部門の確認前です</div>` : ""}${note.covers ? `<div class="warn" style="margin:0 0 10px">この解説は${esc(note.covers)}をまとめて説明しています。</div>` : ""}
         <h3>ひとことで</h3><p>${esc(note.summary)}</p>${figs(note, "summary")}
+        ${videosHtml(ckKey)}
         ${note.terms && note.terms.length ? `<h3>まず用語</h3>${note.terms.map(t => `<div class="term"><b>${esc(t.word)}</b><p>${esc(t.body)}</p>${t.fig ? figs({ figures: [{ ...t.fig, at: "x" }] }, "x") : ""}</div>`).join("")}${figs(note, "terms")}` : ""}
         ${note.why ? `<h3>なぜこのルールがあるの?</h3><p>${esc(note.why)}</p>${figs(note, "why")}` : ""}
         ${note.story ? `<h3>具体例で見る</h3><p class="meta">${esc(note.story.title)}</p><ol class="story">${note.story.steps.map(st => `<li><b>${esc(st.t)}</b><span>${esc(st.body)}</span></li>`).join("")}</ol>${figs(note, "story")}` : ""}
